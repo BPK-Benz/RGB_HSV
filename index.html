@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ห้องเรียนทฤษฎีสี & พิกเซล (Color & Pixel Lab)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <style>
+        body { font-family: 'Sarabun', sans-serif; }
+        
+        /* Custom slider styles */
+        input[type=range] { -webkit-appearance: none; background: transparent; }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; height: 20px; width: 20px;
+            border-radius: 50%; background: #ffffff; border: 2px solid currentColor;
+            cursor: pointer; margin-top: -8px; box-shadow: 0 1px 3px rgba(0,0,0,0.3); z-index: 20; position: relative;
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%; height: 6px; cursor: pointer; background: #e2e8f0; border-radius: 4px; z-index: 10;
+        }
+
+        /* Colors for specific sliders */
+        #r-slider { color: #ef4444; }
+        #g-slider { color: #22c55e; }
+        #b-slider { color: #3b82f6; }
+        #h-slider { color: #a855f7; }
+        #s-slider { color: #ec4899; }
+        #v-slider { color: #64748b; }
+        #bit-slider { color: #f59e0b; }
+
+        /* Grid Cell Hover Effect */
+        .pixel-cell:hover { transform: scale(1.1); z-index: 10; border-color: #6366f1; }
+        .matrix-cell.active { background-color: #e0e7ff; font-weight: bold; color: #4338ca; border-color: #6366f1; }
+        
+        /* Tab Active State */
+        .tab-btn.active { 
+            border-bottom: 2px solid #4f46e5; 
+            color: #4f46e5; 
+            font-weight: bold;
+        }
+
+        /* Matrix Channel Buttons */
+        .channel-btn.active { ring-width: 2px; ring-offset-width: 1px; font-weight: bold; }
+        
+        /* Math Grid */
+        .math-cell { transition: all 0.2s; }
+        .math-cell:hover { z-index: 20; transform: scale(1.1); box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); }
+        
+        /* Calc Buttons */
+        .calc-btn { 
+            @apply rounded-lg font-bold text-sm border transition-all duration-100 shadow-sm flex items-center justify-center;
+            height: 36px;
+        }
+        .calc-btn:hover { @apply -translate-y-0.5 shadow-md; }
+        .calc-btn.active { @apply ring-2 ring-offset-1 z-10; }
+        
+        /* Groups */
+        .group-arithmetic .calc-btn.active { @apply bg-indigo-600 text-white border-indigo-700 ring-indigo-500; }
+        .group-arithmetic .calc-btn:not(.active) { @apply bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100; }
+
+        .group-logical .calc-btn.active { @apply bg-emerald-600 text-white border-emerald-700 ring-emerald-500; }
+        .group-logical .calc-btn:not(.active) { @apply bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100; }
+
+        .group-comparison .calc-btn.active { @apply bg-amber-600 text-white border-amber-700 ring-amber-500; }
+        .group-comparison .calc-btn:not(.active) { @apply bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100; }
+    </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-800 p-4">
+
+    <div class="max-w-6xl mx-auto space-y-6">
+        
+        <!-- Header -->
+        <header class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+            <h1 class="text-3xl font-bold text-indigo-600 flex items-center gap-3">
+                <i data-lucide="monitor" class="w-8 h-8"></i>
+                ห้องเรียน Image Processing
+            </h1>
+            <p class="text-slate-500 mt-2">
+                พื้นฐานภาพดิจิทัล: สี (Color), พิกเซล (Pixel), การแยกวัตถุ (Detection), และคณิตศาสตร์เมทริกซ์ (Math)
+            </p>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <div class="flex flex-wrap border-b border-slate-200 bg-white rounded-t-xl px-4 pt-2 gap-2 md:gap-6">
+            <button onclick="switchTab('color')" id="btn-tab-color" class="tab-btn active pb-3 px-2 text-slate-600 hover:text-indigo-500 transition-colors flex items-center gap-2">
+                <i data-lucide="palette" class="w-4 h-4"></i> ทฤษฎีสี
+            </button>
+            <button onclick="switchTab('pixel')" id="btn-tab-pixel" class="tab-btn pb-3 px-2 text-slate-600 hover:text-indigo-500 transition-colors flex items-center gap-2">
+                <i data-lucide="grid-3x3" class="w-4 h-4"></i> พิกเซล & เมทริกซ์
+            </button>
+            <button onclick="switchTab('detection')" id="btn-tab-detection" class="tab-btn pb-3 px-2 text-slate-600 hover:text-indigo-500 transition-colors flex items-center gap-2">
+                <i data-lucide="scan-search" class="w-4 h-4"></i> โหลดภาพ & ตรวจจับสี
+            </button>
+            <button onclick="switchTab('math')" id="btn-tab-math" class="tab-btn pb-3 px-2 text-slate-600 hover:text-indigo-500 transition-colors flex items-center gap-2">
+                <i data-lucide="calculator" class="w-4 h-4"></i> คณิตศาสตร์เมทริกซ์
+            </button>
+        </div>
+
+        <!-- TAB 1: COLOR THEORY -->
+        <div id="tab-color" class="tab-content space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left: Preview & Info -->
+                <div class="lg:col-span-4 space-y-4">
+                    <div id="color-preview" class="h-48 w-full rounded-2xl shadow-inner border-4 border-white transition-colors duration-100 flex items-center justify-center relative overflow-hidden bg-blue-500">
+                        <span id="hex-val" class="bg-black/50 text-white px-4 py-2 rounded-full backdrop-blur-sm font-mono text-sm">#000000</span>
+                    </div>
+
+                    <div class="bg-white p-4 rounded-xl border border-slate-200 text-sm space-y-2">
+                        <h3 class="font-bold text-slate-700 flex items-center gap-2">
+                            <i data-lucide="database" class="w-4 h-4"></i> ค่าสีสำหรับ OpenCV (Python)
+                        </h3>
+                        <div class="grid grid-cols-3 gap-2 text-center font-mono">
+                            <div class="bg-indigo-50 p-2 rounded"><div class="text-xs text-indigo-400">H (0-179)</div><div id="cv-h" class="font-bold text-indigo-700">0</div></div>
+                            <div class="bg-indigo-50 p-2 rounded"><div class="text-xs text-indigo-400">S (0-255)</div><div id="cv-s" class="font-bold text-indigo-700">0</div></div>
+                            <div class="bg-indigo-50 p-2 rounded"><div class="text-xs text-indigo-400">V (0-255)</div><div id="cv-v" class="font-bold text-indigo-700">0</div></div>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2">*OpenCV บีบอัด Hue เหลือ 0-179 เพื่อให้เก็บใน 8-bit ได้</p>
+                    </div>
+                </div>
+
+                <!-- Right: Sliders -->
+                <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- RGB Section -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold flex items-center gap-2 text-red-500"><i data-lucide="sun" class="w-5 h-5"></i> RGB Model</h2>
+                            <span class="text-xs bg-red-100 text-red-600 px-2 py-1 rounded">Additive Color</span>
+                        </div>
+                        <div class="space-y-6">
+                            <div class="flex flex-col gap-1"><div class="flex justify-between text-sm font-medium text-slate-600"><span>Red</span><span id="r-val-text" class="font-mono bg-slate-100 px-2 rounded text-slate-800">0</span></div><input type="range" id="r-slider" min="0" max="255" class="w-full h-2 rounded-lg appearance-none cursor-pointer"></div>
+                            <div class="flex flex-col gap-1"><div class="flex justify-between text-sm font-medium text-slate-600"><span>Green</span><span id="g-val-text" class="font-mono bg-slate-100 px-2 rounded text-slate-800">0</span></div><input type="range" id="g-slider" min="0" max="255" class="w-full h-2 rounded-lg appearance-none cursor-pointer"></div>
+                            <div class="flex flex-col gap-1"><div class="flex justify-between text-sm font-medium text-slate-600"><span>Blue</span><span id="b-val-text" class="font-mono bg-slate-100 px-2 rounded text-slate-800">0</span></div><input type="range" id="b-slider" min="0" max="255" class="w-full h-2 rounded-lg appearance-none cursor-pointer"></div>
+                        </div>
+                    </div>
+                    <!-- HSV Section -->
+                    <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-xl font-bold flex items-center gap-2 text-purple-600"><i data-lucide="eye" class="w-5 h-5"></i> HSV Model</h2>
+                            <span class="text-xs bg-purple-100 text-purple-600 px-2 py-1 rounded">Perceptual</span>
+                        </div>
+                        <div class="space-y-6">
+                            <div class="relative flex flex-col gap-1"><div class="flex justify-between text-sm font-medium text-slate-600"><span>Hue</span><span id="h-val-text" class="font-mono bg-slate-100 px-2 rounded text-slate-800">0</span></div><input type="range" id="h-slider" min="0" max="360" class="w-full h-2 rounded-lg appearance-none cursor-pointer z-10"><div class="h-2 w-full rounded-full mt-7 bg-gradient-to-r from-red-500 via-green-500 to-blue-500 absolute top-0 opacity-50 pointer-events-none"></div></div>
+                            <div class="flex flex-col gap-1"><div class="flex justify-between text-sm font-medium text-slate-600"><span>Saturation</span><span id="s-val-text" class="font-mono bg-slate-100 px-2 rounded text-slate-800">0%</span></div><input type="range" id="s-slider" min="0" max="100" class="w-full h-2 rounded-lg appearance-none cursor-pointer"></div>
+                            <div class="flex flex-col gap-1"><div class="flex justify-between text-sm font-medium text-slate-600"><span>Value</span><span id="v-val-text" class="font-mono bg-slate-100 px-2 rounded text-slate-800">0%</span></div><input type="range" id="v-slider" min="0" max="100" class="w-full h-2 rounded-lg appearance-none cursor-pointer"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grayscale Section -->
+            <section class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-bold flex items-center gap-2 text-slate-700 mb-6"><i data-lucide="moon" class="w-6 h-6"></i> การแปลงเป็น Grayscale</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center"><h3 class="font-bold text-green-600">✅ แบบถ่วงน้ำหนัก (Weighted)</h3><span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">มาตรฐาน OpenCV</span></div>
+                        <div id="gray-weighted-box" class="h-24 rounded-xl flex items-center justify-center text-white font-mono text-xl font-bold shadow-inner transition-colors duration-100">Intensity: <span id="gray-weighted-val">0</span></div>
+                        <div class="bg-slate-100 p-4 rounded-lg font-mono text-xs md:text-sm text-slate-600">Y = 0.299R + 0.587G + 0.114B</div>
+                    </div>
+                    <div class="space-y-4 opacity-60">
+                        <div class="flex justify-between items-center"><h3 class="font-bold text-slate-500">❌ แบบค่าเฉลี่ย (Average)</h3><span class="text-xs bg-slate-200 text-slate-600 px-2 py-1 rounded-full">ไม่แนะนำ</span></div>
+                        <div id="gray-avg-box" class="h-24 rounded-xl flex items-center justify-center text-white font-mono text-xl font-bold shadow-inner transition-colors duration-100">Intensity: <span id="gray-avg-val">0</span></div>
+                        <div class="bg-slate-100 p-4 rounded-lg font-mono text-xs md:text-sm text-slate-600">Y = (R + G + B) / 3</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB 2: PIXEL & MATRIX -->
+        <div id="tab-pixel" class="tab-content hidden space-y-6">
+            <!-- (Content same as before) -->
+            <div class="bg-indigo-50 border border-indigo-100 p-6 rounded-2xl flex flex-col md:flex-row gap-6 items-center">
+                <div class="flex-1 space-y-2">
+                    <h2 class="text-xl font-bold text-indigo-800">ภาพคือ "ตารางตัวเลข" (Matrix)</h2>
+                    <p class="text-sm text-indigo-600 leading-relaxed">
+                        ในมุมมองคอมพิวเตอร์ ภาพไม่ใช่รูปวาด แต่เป็น "ตารางตัวเลข" (Matrix) ที่เรียงต่อกัน <br>
+                        ลองระบายสีด้านล่าง แล้วสังเกต <strong>Matrix View</strong> ทางขวาดูสิครับ ตัวเลขจะเปลี่ยนไปตามสีที่คุณเลือก
+                    </p>
+                </div>
+                <div class="bg-white p-4 rounded-xl shadow-sm border border-indigo-100 hidden md:block">
+                     <div class="text-xs text-slate-400 mb-1 text-center font-mono">Pixel = (B, G, R)</div>
+                     <div class="flex gap-2 justify-center">
+                         <div class="text-center"><div class="w-8 h-8 bg-blue-500 rounded mx-auto mb-1"></div><span class="text-xs font-mono">255,0,0</span></div>
+                         <div class="text-center"><div class="w-8 h-8 bg-green-500 rounded mx-auto mb-1"></div><span class="text-xs font-mono">0,255,0</span></div>
+                         <div class="text-center"><div class="w-8 h-8 bg-red-500 rounded mx-auto mb-1"></div><span class="text-xs font-mono">0,0,255</span></div>
+                     </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-slate-700 flex items-center gap-2"><i data-lucide="grid-3x3" class="w-5 h-5"></i> 1. Visual View (มุมมองภาพ)</h3>
+                        <div class="flex gap-1.5">
+                            <button onclick="setPaintColor([0,0,0])" class="w-6 h-6 rounded-full bg-black border border-slate-200 hover:scale-110 transition ring-2 ring-transparent focus:ring-indigo-300"></button>
+                            <button onclick="setPaintColor([255,255,255])" class="w-6 h-6 rounded-full bg-white border border-slate-200 hover:scale-110 transition ring-2 ring-transparent focus:ring-indigo-300"></button>
+                            <button onclick="setPaintColor([0,0,255])" class="w-6 h-6 rounded-full bg-red-500 border border-slate-200 hover:scale-110 transition ring-2 ring-transparent focus:ring-indigo-300" title="Red"></button>
+                            <button onclick="setPaintColor([0,255,0])" class="w-6 h-6 rounded-full bg-green-500 border border-slate-200 hover:scale-110 transition ring-2 ring-transparent focus:ring-indigo-300" title="Green"></button>
+                            <button onclick="setPaintColor([255,0,0])" class="w-6 h-6 rounded-full bg-blue-500 border border-slate-200 hover:scale-110 transition ring-2 ring-transparent focus:ring-indigo-300" title="Blue"></button>
+                        </div>
+                    </div>
+                    <div id="pixel-grid" class="grid grid-cols-10 gap-0.5 bg-slate-200 border border-slate-300 mx-auto w-full aspect-square max-w-sm cursor-crosshair"></div>
+                    <p class="text-xs text-slate-400 mt-2 text-center">คลิก/ลากเมาส์ เพื่อระบายสีลงในพิกเซล</p>
+                </div>
+
+                <div class="bg-slate-50 p-6 rounded-2xl shadow-inner border border-slate-200 relative overflow-hidden">
+                    <div class="flex justify-between items-center mb-4 relative z-10">
+                        <h3 class="font-bold text-slate-700 flex items-center gap-2 text-sm md:text-base"><i data-lucide="binary" class="w-5 h-5"></i> 2. Matrix View (มุมมองตัวเลข)</h3>
+                        <div class="flex bg-white rounded-lg p-1 shadow-sm border border-slate-200">
+                            <button onclick="switchMatrixChannel('b')" id="btn-chan-b" class="channel-btn active px-2 py-1 text-xs rounded text-blue-600 hover:bg-blue-50 ring-blue-500">B</button>
+                            <button onclick="switchMatrixChannel('g')" id="btn-chan-g" class="channel-btn px-2 py-1 text-xs rounded text-green-600 hover:bg-green-50 ring-green-500">G</button>
+                            <button onclick="switchMatrixChannel('r')" id="btn-chan-r" class="channel-btn px-2 py-1 text-xs rounded text-red-600 hover:bg-red-50 ring-red-500">R</button>
+                        </div>
+                    </div>
+                    <div id="matrix-grid" class="grid grid-cols-10 gap-0.5 mx-auto w-full aspect-square max-w-sm relative z-10 font-mono text-[10px] md:text-xs"></div>
+                    <div class="absolute top-0 right-0 p-4 opacity-5 pointer-events-none"><i data-lucide="file-spreadsheet" class="w-48 h-48"></i></div>
+                    <p class="text-xs text-slate-400 mt-2 text-center relative z-10">แสดงค่าความเข้ม (0-255) ของช่องสี <span id="current-chan-label" class="font-bold text-blue-600">Blue</span></p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-slate-900 p-6 rounded-2xl shadow-lg text-slate-300 font-mono text-sm relative overflow-hidden">
+                    <div class="absolute top-0 right-0 p-2 opacity-20"><i data-lucide="code" class="w-16 h-16"></i></div>
+                    <h4 class="text-indigo-400 font-bold mb-4 border-b border-slate-700 pb-2">Python / OpenCV View</h4>
+                    <div class="space-y-3">
+                        <div><span class="text-purple-400">import</span> cv2<br><span class="text-purple-400">import</span> numpy <span class="text-purple-400">as</span> np</div>
+                        <div class="bg-slate-800 p-3 rounded border-l-4 border-green-500 animate-pulse" id="code-interaction"><span class="text-slate-500"># Hover/Click pixels to see code</span><br>pixel_val = img[<span class="text-red-400">y</span>, <span class="text-red-400">x</span>]</div>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="font-bold text-slate-700 flex items-center gap-2"><i data-lucide="layers" class="w-5 h-5"></i> Bit Depth</h3>
+                        <span id="bit-val-display" class="bg-amber-100 text-amber-700 px-2 py-1 rounded text-xs font-bold">8-bit</span>
+                    </div>
+                    <div id="bit-gradient" class="h-8 w-full rounded-lg border border-slate-200 mb-4 bg-gradient-to-r from-black to-white"></div>
+                    <input type="range" id="bit-slider" min="1" max="8" value="8" class="w-full h-2 rounded-lg appearance-none cursor-pointer mb-2">
+                    <div class="text-sm text-slate-600"><p>จำนวนสีที่แสดงได้: <span id="color-count" class="font-bold text-indigo-600">256</span> ระดับ</p></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: IMAGE DETECTION -->
+        <div id="tab-detection" class="tab-content hidden space-y-6">
+            
+            <!-- 1. Image Loading Section -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4">
+                    <div>
+                        <h2 class="text-xl font-bold text-indigo-800 flex items-center gap-2">
+                            <i data-lucide="image-plus" class="w-6 h-6"></i> 1. โหลดภาพ (Load Image)
+                        </h2>
+                        <p class="text-sm text-slate-500">เปลี่ยนภาพที่ต้องการวิเคราะห์ได้ที่นี่ (รองรับ JPG, PNG)</p>
+                    </div>
+                    <label class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg cursor-pointer flex items-center gap-2 transition-colors">
+                        <i data-lucide="upload" class="w-4 h-4"></i>
+                        <span>อัปโหลดรูปภาพ</span>
+                        <input type="file" id="file-upload" accept="image/*" class="hidden">
+                    </label>
+                </div>
+                <div class="bg-slate-900 p-4 rounded-xl font-mono text-sm text-slate-300">
+                    <span class="text-slate-500"># ใน Python เขียนแบบนี้:</span><br>
+                    img = cv2.imread(<span class="text-green-400">'path/to/image.jpg'</span>)<br>
+                    <span class="text-slate-500"># ถ้าโหลดไม่ได้ (img is None) เช็ค path ให้ดีครับ</span>
+                </div>
+            </div>
+
+            <!-- 2. Detection Section -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <div class="mb-6">
+                     <h2 class="text-xl font-bold text-indigo-800 flex items-center gap-2">
+                        <i data-lucide="scan" class="w-6 h-6"></i> 2. ตรวจจับสี (Color Segmentation)
+                    </h2>
+                    <p class="text-sm text-slate-500">ปรับค่า Lower และ Upper HSV เพื่อสร้าง Mask (สีขาว = สิ่งที่เลือก, สีดำ = ตัดทิ้ง)</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Controls -->
+                    <div class="lg:col-span-4 space-y-6">
+                        <!-- Lower Bound -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <h3 class="font-bold text-slate-700 text-sm mb-3">Lower Bound (ค่าต่ำสุด)</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <div class="flex justify-between text-xs text-slate-500 mb-1"><span>H (Hue)</span><span id="low-h-val">0</span></div>
+                                    <input type="range" id="low-h" min="0" max="179" value="0" class="w-full h-2 rounded-lg appearance-none cursor-pointer bg-slate-200" style="color: #a855f7">
+                                    <div class="h-2 w-full rounded-full mt-1 bg-gradient-to-r from-red-500 via-green-500 to-blue-500 opacity-60"></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs text-slate-500 mb-1"><span>S (Sat)</span><span id="low-s-val">100</span></div>
+                                    <input type="range" id="low-s" min="0" max="255" value="100" class="w-full h-2 rounded-lg appearance-none cursor-pointer bg-slate-200" style="color: #ec4899">
+                                    <div class="h-2 w-full rounded-full mt-1 bg-gradient-to-r from-white to-red-500 opacity-60 border border-slate-200"></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs text-slate-500 mb-1"><span>V (Val)</span><span id="low-v-val">100</span></div>
+                                    <input type="range" id="low-v" min="0" max="255" value="100" class="w-full h-2 rounded-lg appearance-none cursor-pointer bg-slate-200" style="color: #64748b">
+                                    <div class="h-2 w-full rounded-full mt-1 bg-gradient-to-r from-black to-white opacity-60 border border-slate-200"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Upper Bound -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                            <h3 class="font-bold text-slate-700 text-sm mb-3">Upper Bound (ค่าสูงสุด)</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <div class="flex justify-between text-xs text-slate-500 mb-1"><span>H (Hue)</span><span id="up-h-val">10</span></div>
+                                    <input type="range" id="up-h" min="0" max="179" value="10" class="w-full h-2 rounded-lg appearance-none cursor-pointer bg-slate-200" style="color: #a855f7">
+                                    <div class="h-2 w-full rounded-full mt-1 bg-gradient-to-r from-red-500 via-green-500 to-blue-500 opacity-60"></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs text-slate-500 mb-1"><span>S (Sat)</span><span id="up-s-val">255</span></div>
+                                    <input type="range" id="up-s" min="0" max="255" value="255" class="w-full h-2 rounded-lg appearance-none cursor-pointer bg-slate-200" style="color: #ec4899">
+                                    <div class="h-2 w-full rounded-full mt-1 bg-gradient-to-r from-white to-red-500 opacity-60 border border-slate-200"></div>
+                                </div>
+                                <div>
+                                    <div class="flex justify-between text-xs text-slate-500 mb-1"><span>V (Val)</span><span id="up-v-val">255</span></div>
+                                    <input type="range" id="up-v" min="0" max="255" value="255" class="w-full h-2 rounded-lg appearance-none cursor-pointer bg-slate-200" style="color: #64748b">
+                                    <div class="h-2 w-full rounded-full mt-1 bg-gradient-to-r from-black to-white opacity-60 border border-slate-200"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Python Code Gen -->
+                        <div class="bg-slate-900 p-4 rounded-xl font-mono text-xs text-slate-300">
+                            <div class="text-slate-500 border-b border-slate-700 pb-2 mb-2">Python Code:</div>
+                            lower = np.array([<span id="code-low" class="text-yellow-400">0, 100, 100</span>])<br>
+                            upper = np.array([<span id="code-up" class="text-yellow-400">10, 255, 255</span>])<br>
+                            mask = cv2.<span class="text-blue-400">inRange</span>(hsv, lower, upper)<br>
+                            res = cv2.<span class="text-blue-400">bitwise_and</span>(img, img, mask=mask)
+                        </div>
+
+                        <div class="bg-amber-50 p-4 rounded-xl border border-amber-100 text-sm">
+                            <h3 class="font-bold text-amber-800 mb-2 flex items-center gap-2"><i data-lucide="book-open" class="w-4 h-4"></i> โพยค่าสี (HSV Guide)</h3>
+                            <div class="space-y-2 text-slate-700 text-xs">
+                                <div class="flex items-center justify-between border-b border-amber-200 pb-1">
+                                    <span class="flex items-center gap-2 font-bold"><div class="w-3 h-3 rounded-full bg-red-500 border border-slate-300"></div> แดง</span>
+                                    <span class="font-mono text-right">H: 0-10 หรือ 170-179</span>
+                                </div>
+                                <div class="flex items-center justify-between border-b border-amber-200 pb-1">
+                                    <span class="flex items-center gap-2 font-bold"><div class="w-3 h-3 rounded-full bg-green-500 border border-slate-300"></div> เขียว</span><span class="font-mono">H: 35 - 85</span>
+                                </div>
+                                <div class="flex items-center justify-between border-b border-amber-200 pb-1">
+                                    <span class="flex items-center gap-2 font-bold"><div class="w-3 h-3 rounded-full bg-blue-500 border border-slate-300"></div> น้ำเงิน</span><span class="font-mono">H: 100 - 130</span>
+                                </div>
+                                <div class="flex items-center justify-between pt-1">
+                                    <span class="flex items-center gap-2 font-bold"><div class="w-3 h-3 rounded-full bg-yellow-400 border border-slate-300"></div> เหลือง</span><span class="font-mono">H: 20 - 35</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Canvases -->
+                    <div class="lg:col-span-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="space-y-2">
+                            <h4 class="text-sm font-bold text-slate-600">Original Image</h4>
+                            <div class="aspect-video bg-slate-100 rounded-lg overflow-hidden border border-slate-300 relative"><canvas id="canvas-source" class="w-full h-full object-contain"></canvas></div>
+                        </div>
+                        <div class="space-y-2">
+                            <h4 class="text-sm font-bold text-slate-600">Mask (ขาว=เอา, ดำ=ทิ้ง)</h4>
+                            <div class="aspect-video bg-black rounded-lg overflow-hidden border border-slate-300 relative"><canvas id="canvas-mask" class="w-full h-full object-contain"></canvas></div>
+                        </div>
+                        <div class="md:col-span-2 space-y-2">
+                            <h4 class="text-sm font-bold text-slate-600">Result (ผลลัพธ์)</h4>
+                            <div class="aspect-video bg-slate-100 rounded-lg overflow-hidden border border-slate-300 relative bg-[url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABGdBTUEAALGPC/xhBQAAAAlwSFlzAAAOwgAADsIBFShKgAAAABh0RVh0U29mdHdhcmUAcGFpbnQubmV0IDQuMC.9b3t9b8AAAAzSURBVDhPY/j//z9FGQzgMgZHBkYGJkYmBqIgZGBiZGIgCiEGJkYmBqIQYmBiZGIgCgEAdHcExO2w/uAAAAAASUVORK5CYII=')]"><canvas id="canvas-result" class="w-full h-full object-contain"></canvas></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 4: MATRIX MATH (NEW) -->
+        <div id="tab-math" class="tab-content hidden space-y-6">
+            
+            <!-- Theory Section -->
+            <div class="bg-indigo-50 border border-indigo-100 p-6 rounded-2xl flex flex-col gap-6">
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-100 p-2 rounded-lg"><i data-lucide="calculator" class="w-6 h-6 text-indigo-600"></i></div>
+                    <div>
+                        <h2 class="text-xl font-bold text-indigo-800">คณิตศาสตร์ในภาพ (Image Operations)</h2>
+                        <p class="text-sm text-indigo-600">การประมวลผลภาพคือการคำนวณเมทริกซ์ 3 หมวดหมู่หลัก:</p>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                    <!-- Arithmetic -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-indigo-200">
+                        <strong class="text-indigo-700 block mb-2 flex items-center gap-2">
+                            <i data-lucide="plus-square" class="w-4 h-4"></i> Arithmetic
+                        </strong>
+                        <p class="text-slate-500 mb-3 text-xs leading-relaxed">
+                            การคำนวณพื้นฐาน (+, -, *, /, %) ใช้ปรับแสง (Brightness), Contrast หรือผสมภาพ (Blending)
+                        </p>
+                    </div>
+                    
+                    <!-- Logical -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-200">
+                        <strong class="text-emerald-700 block mb-2 flex items-center gap-2">
+                            <i data-lucide="binary" class="w-4 h-4"></i> Bitwise / Logical
+                        </strong>
+                        <p class="text-slate-500 mb-3 text-xs leading-relaxed">
+                            ตรรกะระดับบิต (AND, OR, XOR, NOT) ใช้จัดการ Mask, ตัดแปะภาพ และซ้อนทับภาพแบบพิเศษ
+                        </p>
+                    </div>
+
+                    <!-- Comparison -->
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-amber-200">
+                        <strong class="text-amber-700 block mb-2 flex items-center gap-2">
+                            <i data-lucide="scale" class="w-4 h-4"></i> Comparison
+                        </strong>
+                        <p class="text-slate-500 mb-3 text-xs leading-relaxed">
+                            การเปรียบเทียบ (>, <, ==, !=) ใช้สร้างภาพ Binary (ขาว-ดำ) หรือ Thresholding
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Lab -->
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                <h3 class="font-bold text-slate-700 mb-6 flex items-center gap-2">
+                    <i data-lucide="flask-conical" class="w-5 h-5"></i> ห้องทดลองคำนวณ (Grayscale Matrix 5x5)
+                </h3>
+                
+                <div class="flex flex-col lg:flex-row items-center justify-center gap-8">
+                    
+                    <!-- Matrix A -->
+                    <div class="flex flex-col items-center gap-2">
+                        <span class="font-bold text-slate-600">Image A</span>
+                        <div id="math-grid-a" class="grid grid-cols-5 gap-0.5 bg-slate-200 border border-slate-300 p-1 w-32 h-32"></div>
+                        <select onchange="setMathPreset('a', this.value)" class="text-xs border rounded px-2 py-1 bg-slate-50 w-full">
+                            <option value="dark">Dark (50)</option>
+                            <option value="bright">Bright (200)</option>
+                            <option value="gradient">Gradient</option>
+                            <option value="random">Random</option>
+                        </select>
+                    </div>
+
+                    <!-- Operator Panel -->
+                    <div class="flex flex-col gap-4 items-center bg-slate-50 p-4 rounded-xl border border-slate-100 w-full max-w-xs">
+                        
+                        <!-- Group: Arithmetic -->
+                        <div class="w-full group-arithmetic">
+                            <div class="text-[10px] text-indigo-400 uppercase tracking-wider mb-1 font-bold text-center">Arithmetic</div>
+                            <div class="grid grid-cols-5 gap-2">
+                                <button onclick="setMathOp('add')" id="btn-op-add" class="calc-btn active" title="Add (+)">+</button>
+                                <button onclick="setMathOp('sub')" id="btn-op-sub" class="calc-btn" title="Subtract (-)">-</button>
+                                <button onclick="setMathOp('mul')" id="btn-op-mul" class="calc-btn" title="Multiply (*)">*</button>
+                                <button onclick="setMathOp('div')" id="btn-op-div" class="calc-btn" title="Divide (/)">/</button>
+                                <button onclick="setMathOp('mod')" id="btn-op-mod" class="calc-btn" title="Modulus (%)">%</button>
+                            </div>
+                        </div>
+
+                        <!-- Group: Logical -->
+                        <div class="w-full group-logical">
+                            <div class="text-[10px] text-emerald-500 uppercase tracking-wider mb-1 font-bold text-center">Logical / Bitwise</div>
+                            <div class="grid grid-cols-4 gap-2">
+                                <button onclick="setMathOp('and')" id="btn-op-and" class="calc-btn" title="Bitwise AND (&)">AND</button>
+                                <button onclick="setMathOp('or')" id="btn-op-or" class="calc-btn" title="Bitwise OR (|)">OR</button>
+                                <button onclick="setMathOp('xor')" id="btn-op-xor" class="calc-btn" title="Bitwise XOR (^)">XOR</button>
+                                <button onclick="setMathOp('not')" id="btn-op-not" class="calc-btn" title="Bitwise NOT (~) / Invert">NOT</button>
+                            </div>
+                        </div>
+
+                        <!-- Group: Comparison -->
+                        <div class="w-full group-comparison">
+                            <div class="text-[10px] text-amber-500 uppercase tracking-wider mb-1 font-bold text-center">Comparison</div>
+                            <div class="grid grid-cols-4 gap-2">
+                                <button onclick="setMathOp('gt')" id="btn-op-gt" class="calc-btn" title="Greater Than (>)">&gt;</button>
+                                <button onclick="setMathOp('lt')" id="btn-op-lt" class="calc-btn" title="Less Than (<)">&lt;</button>
+                                <button onclick="setMathOp('eq')" id="btn-op-eq" class="calc-btn" title="Equal (==)">==</button>
+                                <button onclick="setMathOp('ne')" id="btn-op-ne" class="calc-btn" title="Not Equal (!=)">!=</button>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Matrix B -->
+                    <div class="flex flex-col items-center gap-2 relative">
+                        <span class="font-bold text-slate-600">Image B</span>
+                        <div id="math-grid-b" class="grid grid-cols-5 gap-0.5 bg-slate-200 border border-slate-300 p-1 w-32 h-32 transition-opacity duration-200"></div>
+                        <select onchange="setMathPreset('b', this.value)" class="text-xs border rounded px-2 py-1 bg-slate-50 w-full">
+                            <option value="constant">Constant (50)</option>
+                            <option value="mask">Center Mask</option>
+                            <option value="gradient_inv">Inv Gradient</option>
+                            <option value="random">Random</option>
+                        </select>
+                        <!-- Overlay for Single Operand Ops (NOT) -->
+                        <div id="b-overlay" class="absolute inset-0 bg-white/80 backdrop-blur-[1px] z-10 hidden flex items-center justify-center text-xs text-slate-400 font-mono text-center pt-6 rounded">
+                            Not Used<br>(Single Operand)
+                        </div>
+                    </div>
+
+                    <!-- Equals -->
+                    <div class="text-2xl font-bold text-slate-400">=</div>
+
+                    <!-- Matrix Result -->
+                    <div class="flex flex-col items-center gap-2">
+                        <span class="font-bold text-indigo-600">Result</span>
+                        <div id="math-grid-res" class="grid grid-cols-5 gap-0.5 bg-indigo-50 border-2 border-indigo-200 p-1 w-32 h-32 relative">
+                            <!-- JS Fills this -->
+                        </div>
+                        <div class="text-xs text-indigo-500 font-mono bg-indigo-50 px-2 py-1 rounded" id="math-formula-display">C = A + B</div>
+                    </div>
+
+                </div>
+                
+                <!-- NEW: Calculation Inspector -->
+                <div id="math-explainer" class="mt-8 bg-slate-900 text-slate-300 p-4 rounded-xl font-mono text-xs border-l-4 border-indigo-500 shadow-md">
+                    <div class="flex items-center gap-2 text-indigo-400 font-bold mb-2">
+                        <i data-lucide="search" class="w-4 h-4"></i> Calculation Inspector (ตรวจสอบการคำนวณ)
+                    </div>
+                    <p id="math-explainer-text" class="text-slate-400">
+                        ชี้เมาส์ที่ช่องผลลัพธ์ (Result) ด้านบนเพื่อดูวิธีการคำนวณแบบละเอียด
+                    </p>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Script -->
+    <script>
+        lucide.createIcons();
+
+        // --- GLOBAL STATE ---
+        let state = { r: 0, g: 150, b: 255, h: 205, s: 100, v: 100 };
+
+        // --- TAB LOGIC ---
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('active', 'text-indigo-600', 'font-bold');
+                el.classList.add('text-slate-600');
+            });
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            const btn = document.getElementById(`btn-tab-${tabName}`);
+            btn.classList.add('active', 'text-indigo-600', 'font-bold');
+            btn.classList.remove('text-slate-600');
+        }
+
+        // --- COLOR TAB LOGIC ---
+        const els = {
+            r: document.getElementById('r-slider'), g: document.getElementById('g-slider'), b: document.getElementById('b-slider'),
+            h: document.getElementById('h-slider'), s: document.getElementById('s-slider'), v: document.getElementById('v-slider'),
+            rText: document.getElementById('r-val-text'), gText: document.getElementById('g-val-text'), bText: document.getElementById('b-val-text'),
+            hText: document.getElementById('h-val-text'), sText: document.getElementById('s-val-text'), vText: document.getElementById('v-val-text'),
+            preview: document.getElementById('color-preview'), hex: document.getElementById('hex-val'),
+            cvH: document.getElementById('cv-h'), cvS: document.getElementById('cv-s'), cvV: document.getElementById('cv-v'),
+            grayWBox: document.getElementById('gray-weighted-box'), grayWVal: document.getElementById('gray-weighted-val'),
+            grayABox: document.getElementById('gray-avg-box'), grayAVal: document.getElementById('gray-avg-val'),
+        };
+
+        function rgbToHsv(r, g, b) {
+            r /= 255; g /= 255; b /= 255;
+            let max = Math.max(r, g, b), min = Math.min(r, g, b);
+            let h, s, v = max;
+            let d = max - min;
+            s = max === 0 ? 0 : d / max;
+            if (max === min) { h = 0; } else {
+                switch (max) {
+                    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                    case g: h = (b - r) / d + 2; break;
+                    case b: h = (r - g) / d + 4; break;
+                }
+                h /= 6;
+            }
+            return { h: Math.round(h * 360), s: Math.round(s * 100), v: Math.round(v * 100) };
+        }
+
+        function hsvToRgb(h, s, v) {
+            let r, g, b;
+            let i = Math.floor(h / 60);
+            let f = h / 60 - i;
+            let p = v * (1 - s); 
+            let sNorm = s / 100, vNorm = v / 100;
+            let c = vNorm * sNorm;
+            let x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+            let m = vNorm - c;
+            let r1, g1, b1;
+            if (h >= 0 && h < 60) { r1 = c; g1 = x; b1 = 0; }
+            else if (h >= 60 && h < 120) { r1 = x; g1 = c; b1 = 0; }
+            else if (h >= 120 && h < 180) { r1 = 0; g1 = c; b1 = x; }
+            else if (h >= 180 && h < 240) { r1 = 0; g1 = x; b1 = c; }
+            else if (h >= 240 && h < 300) { r1 = x; g1 = 0; b1 = c; }
+            else { r1 = c; g1 = 0; b1 = x; }
+            return { r: Math.round((r1 + m) * 255), g: Math.round((g1 + m) * 255), b: Math.round((b1 + m) * 255) };
+        }
+
+        function updateUI() {
+            els.r.value = state.r; els.g.value = state.g; els.b.value = state.b;
+            els.h.value = state.h; els.s.value = state.s; els.v.value = state.v;
+            els.rText.textContent = state.r; els.gText.textContent = state.g; els.bText.textContent = state.b;
+            els.hText.textContent = state.h; els.sText.textContent = state.s + '%'; els.vText.textContent = state.v + '%';
+            els.preview.style.backgroundColor = `rgb(${state.r}, ${state.g}, ${state.b})`;
+            const toHex = (c) => c.toString(16).padStart(2, '0');
+            els.hex.textContent = `#${toHex(state.r)}${toHex(state.g)}${toHex(state.b)}`;
+            els.cvH.textContent = Math.round(state.h / 2); els.cvS.textContent = Math.round((state.s / 100) * 255); els.cvV.textContent = Math.round((state.v / 100) * 255);
+            const wGray = Math.round(0.299 * state.r + 0.587 * state.g + 0.114 * state.b);
+            const aGray = Math.round((state.r + state.g + state.b) / 3);
+            els.grayWBox.style.backgroundColor = `rgb(${wGray},${wGray},${wGray})`; els.grayWVal.textContent = wGray;
+            els.grayABox.style.backgroundColor = `rgb(${aGray},${aGray},${aGray})`; els.grayAVal.textContent = aGray;
+        }
+
+        function handleRGBChange() {
+            state.r = parseInt(els.r.value); state.g = parseInt(els.g.value); state.b = parseInt(els.b.value);
+            const hsv = rgbToHsv(state.r, state.g, state.b); state.h = hsv.h; state.s = hsv.s; state.v = hsv.v; updateUI();
+        }
+        function handleHSVChange() {
+            state.h = parseInt(els.h.value); state.s = parseInt(els.s.value); state.v = parseInt(els.v.value);
+            const rgb = hsvToRgb(state.h, state.s, state.v); state.r = rgb.r; state.g = rgb.g; state.b = rgb.b; updateUI();
+        }
+
+        els.r.addEventListener('input', handleRGBChange); els.g.addEventListener('input', handleRGBChange); els.b.addEventListener('input', handleRGBChange);
+        els.h.addEventListener('input', handleHSVChange); els.s.addEventListener('input', handleHSVChange); els.v.addEventListener('input', handleHSVChange);
+
+        // --- PIXEL TAB LOGIC ---
+        const gridEl = document.getElementById('pixel-grid');
+        const matrixEl = document.getElementById('matrix-grid');
+        const codeViewEl = document.getElementById('code-interaction');
+        const chanLabel = document.getElementById('current-chan-label');
+        let gridData = Array(10).fill().map(() => Array(10).fill({ b: 255, g: 255, r: 255 }));
+        let currentPaintColor = [0, 0, 255]; let currentMatrixChannel = 'b'; let isDrawing = false;
+
+        function setPaintColor(bgr) { currentPaintColor = bgr; }
+        function switchMatrixChannel(chan) {
+            currentMatrixChannel = chan;
+            ['b','g','r'].forEach(c => {
+                const btn = document.getElementById(`btn-chan-${c}`);
+                if (c === chan) btn.classList.add('active', `ring-${getChanColorName(c)}-500`);
+                else btn.classList.remove('active', `ring-${getChanColorName(c)}-500`);
+            });
+            const names = { b: 'Blue', g: 'Green', r: 'Red' }; const colors = { b: 'text-blue-600', g: 'text-green-600', r: 'text-red-600' };
+            chanLabel.textContent = names[chan]; chanLabel.className = `font-bold ${colors[chan]}`;
+            renderMatrix();
+        }
+        function getChanColorName(c) { return c === 'b' ? 'blue' : (c === 'g' ? 'green' : 'red'); }
+        function paintPixel(x, y) {
+            const [b, g, r] = currentPaintColor; gridData[y][x] = { b, g, r };
+            const vCell = document.querySelector(`.pixel-cell[data-x="${x}"][data-y="${y}"]`);
+            if (vCell) vCell.style.backgroundColor = `rgb(${r},${g},${b})`;
+            renderMatrix();
+            codeViewEl.innerHTML = `<span class="text-slate-500"># Modifying Pixel (${x}, ${y})</span><br>img[<span class="text-yellow-400">${y}</span>, <span class="text-yellow-400">${x}</span>] = [<span class="text-blue-400">${b}</span>, <span class="text-green-400">${g}</span>, <span class="text-red-400">${r}</span>]`;
+        }
+        function renderMatrix() {
+            for (let y = 0; y < 10; y++) {
+                for (let x = 0; x < 10; x++) {
+                    const cell = document.querySelector(`.matrix-cell[data-x="${x}"][data-y="${y}"]`);
+                    if(cell) { const val = gridData[y][x][currentMatrixChannel]; cell.textContent = val; cell.style.color = val === 0 ? '#cbd5e1' : '#1e293b'; }
+                }
+            }
+        }
+        function initGrids() {
+            gridEl.innerHTML = ''; matrixEl.innerHTML = '';
+            document.body.addEventListener('mouseup', () => isDrawing = false);
+            for (let y = 0; y < 10; y++) {
+                for (let x = 0; x < 10; x++) {
+                    const vCell = document.createElement('div');
+                    vCell.className = 'pixel-cell bg-white w-full h-full border border-slate-100 transition-transform duration-75';
+                    vCell.dataset.x = x; vCell.dataset.y = y;
+                    vCell.addEventListener('mousedown', (e) => { e.preventDefault(); isDrawing = true; paintPixel(x, y); });
+                    vCell.addEventListener('mouseenter', () => { if (isDrawing) paintPixel(x, y); });
+                    gridEl.appendChild(vCell);
+                    const mCell = document.createElement('div');
+                    mCell.className = 'matrix-cell bg-white w-full h-full border border-slate-100 flex items-center justify-center text-slate-400 select-none';
+                    mCell.dataset.x = x; mCell.dataset.y = y; mCell.textContent = '255';
+                    matrixEl.appendChild(mCell);
+                }
+            }
+        }
+        const bitSlider = document.getElementById('bit-slider');
+        const bitDisplay = document.getElementById('bit-val-display');
+        const bitGradient = document.getElementById('bit-gradient');
+        const colorCount = document.getElementById('color-count');
+        bitSlider.addEventListener('input', (e) => {
+            const bits = parseInt(e.target.value); const levels = Math.pow(2, bits);
+            bitDisplay.textContent = `${bits}-bit`; colorCount.textContent = levels;
+            if (bits >= 6) bitGradient.style.background = `linear-gradient(to right, black, white)`;
+            else {
+                let stops = [];
+                for(let i=0; i<levels; i++) stops.push(`rgb(${Math.floor((i/(levels-1))*255)},${Math.floor((i/(levels-1))*255)},${Math.floor((i/(levels-1))*255)}) ${(i/(levels-1))*100}%`);
+                bitGradient.style.background = `linear-gradient(to right, ${stops.join(', ')})`;
+            }
+        });
+
+        // --- DETECTION TAB LOGIC ---
+        const fileInput = document.getElementById('file-upload');
+        const canvasSource = document.getElementById('canvas-source');
+        const canvasMask = document.getElementById('canvas-mask');
+        const canvasResult = document.getElementById('canvas-result');
+        const detectEls = {
+            lh: document.getElementById('low-h'), ls: document.getElementById('low-s'), lv: document.getElementById('low-v'),
+            uh: document.getElementById('up-h'), us: document.getElementById('up-s'), uv: document.getElementById('up-v'),
+            lhVal: document.getElementById('low-h-val'), lsVal: document.getElementById('low-s-val'), lvVal: document.getElementById('low-v-val'),
+            uhVal: document.getElementById('up-h-val'), usVal: document.getElementById('up-s-val'), uvVal: document.getElementById('up-v-val'),
+            codeLow: document.getElementById('code-low'), codeUp: document.getElementById('code-up')
+        };
+        function loadDefaultImage() {
+            const ctx = canvasSource.getContext('2d');
+            canvasSource.width = 400; canvasSource.height = 300; canvasMask.width = 400; canvasMask.height = 300; canvasResult.width = 400; canvasResult.height = 300;
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(0,0,400,300);
+            function drawShape(type, color, x, y, size) {
+                ctx.fillStyle = color; ctx.beginPath();
+                if (type === 'circle') { ctx.arc(x, y, size/2, 0, Math.PI*2); ctx.fill(); }
+                else if (type === 'square') { ctx.fillRect(x - size/2, y - size/2, size, size); }
+                else if (type === 'triangle') { ctx.moveTo(x, y - size/2); ctx.lineTo(x + size/2, y + size/2); ctx.lineTo(x - size/2, y + size/2); ctx.closePath(); ctx.fill(); }
+            }
+            const shapes = [
+                { t: 'circle', c: 'rgb(255, 0, 0)', x: 60, y: 60, s: 50 }, { t: 'square', c: 'rgb(220, 20, 60)', x: 140, y: 60, s: 70 }, { t: 'triangle', c: 'rgb(255, 0, 0)', x: 220, y: 60, s: 30 },
+                { t: 'square', c: 'rgb(0, 255, 0)', x: 60, y: 150, s: 40 }, { t: 'triangle', c: 'rgb(0, 200, 0)', x: 140, y: 150, s: 80 }, { t: 'circle', c: 'rgb(50, 205, 50)', x: 220, y: 150, s: 50 },
+                { t: 'triangle', c: 'rgb(0, 0, 255)', x: 60, y: 240, s: 60 }, { t: 'circle', c: 'rgb(0, 0, 255)', x: 140, y: 240, s: 40 }, { t: 'square', c: 'rgb(65, 105, 225)', x: 220, y: 240, s: 55 },
+                { t: 'circle', c: 'rgb(255, 255, 0)', x: 320, y: 60, s: 60 }, { t: 'square', c: 'rgb(0, 255, 255)', x: 320, y: 150, s: 50 }, { t: 'triangle', c: 'rgb(255, 0, 255)', x: 320, y: 240, s: 70 }
+            ];
+            shapes.forEach(s => drawShape(s.t, s.c, s.x, s.y, s.s));
+            processDetection();
+        }
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0]; if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    const ctx = canvasSource.getContext('2d');
+                    const aspect = img.width / img.height; let w = 300, h = 300 / aspect;
+                    if(h > 200) { h = 200; w = 200 * aspect; }
+                    canvasSource.width = w; canvasSource.height = h; canvasMask.width = w; canvasMask.height = h; canvasResult.width = w; canvasResult.height = h;
+                    ctx.drawImage(img, 0, 0, w, h); processDetection();
+                }
+                img.src = event.target.result;
+            }
+            reader.readAsDataURL(file);
+        });
+        function processDetection() {
+            const srcCtx = canvasSource.getContext('2d'); const maskCtx = canvasMask.getContext('2d'); const resCtx = canvasResult.getContext('2d');
+            const w = canvasSource.width, h = canvasSource.height; if(w === 0 || h === 0) return;
+            const srcData = srcCtx.getImageData(0, 0, w, h); const maskData = maskCtx.createImageData(w, h); const resData = resCtx.createImageData(w, h);
+            const lh = parseInt(detectEls.lh.value), ls = parseInt(detectEls.ls.value), lv = parseInt(detectEls.lv.value);
+            const uh = parseInt(detectEls.uh.value), us = parseInt(detectEls.us.value), uv = parseInt(detectEls.uv.value);
+            detectEls.lhVal.textContent = lh; detectEls.lsVal.textContent = ls; detectEls.lvVal.textContent = lv;
+            detectEls.uhVal.textContent = uh; detectEls.usVal.textContent = us; detectEls.uvVal.textContent = uv;
+            detectEls.codeLow.textContent = `${lh}, ${ls}, ${lv}`; detectEls.codeUp.textContent = `${uh}, ${us}, ${uv}`;
+            for (let i = 0; i < srcData.data.length; i += 4) {
+                const r = srcData.data[i], g = srcData.data[i+1], b = srcData.data[i+2];
+                const hsv = rgbToHsvLib(r, g, b);
+                const inRange = (hsv.h >= lh && hsv.h <= uh) && (hsv.s >= ls && hsv.s <= us) && (hsv.v >= lv && hsv.v <= uv);
+                if (inRange) {
+                    maskData.data[i] = 255; maskData.data[i+1] = 255; maskData.data[i+2] = 255; maskData.data[i+3] = 255;
+                    resData.data[i] = r; resData.data[i+1] = g; resData.data[i+2] = b; resData.data[i+3] = 255;
+                } else {
+                    maskData.data[i] = 0; maskData.data[i+1] = 0; maskData.data[i+2] = 0; maskData.data[i+3] = 255;
+                    resData.data[i] = 0; resData.data[i+1] = 0; resData.data[i+2] = 0; resData.data[i+3] = 0;
+                }
+            }
+            maskCtx.putImageData(maskData, 0, 0); resCtx.putImageData(resData, 0, 0);
+        }
+        function rgbToHsvLib(r, g, b) {
+            r /= 255, g /= 255, b /= 255;
+            let max = Math.max(r, g, b), min = Math.min(r, g, b);
+            let h, s, v = max;
+            let d = max - min; s = max == 0 ? 0 : d / max;
+            if (max == min) h = 0;
+            else {
+                switch (max) {
+                    case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                    case g: h = (b - r) / d + 2; break;
+                    case b: h = (r - g) / d + 4; break;
+                }
+                h /= 6;
+            }
+            return { h: Math.round(h * 179), s: Math.round(s * 255), v: Math.round(v * 255) };
+        }
+        [detectEls.lh, detectEls.ls, detectEls.lv, detectEls.uh, detectEls.us, detectEls.uv].forEach(el => { el.addEventListener('input', processDetection); });
+
+        // --- MATH TAB LOGIC (EXPANDED) ---
+        let mathDataA = Array(25).fill(50);
+        let mathDataB = Array(25).fill(50);
+        let currentOp = 'add';
+        const mathGridA = document.getElementById('math-grid-a');
+        const mathGridB = document.getElementById('math-grid-b');
+        const mathGridRes = document.getElementById('math-grid-res');
+        const mathFormula = document.getElementById('math-formula-display');
+        const bOverlay = document.getElementById('b-overlay');
+        const mathExplainerText = document.getElementById('math-explainer-text');
+
+        function initMathGrids() {
+            renderMathGrid(mathGridA, mathDataA, 'a');
+            renderMathGrid(mathGridB, mathDataB, 'b');
+            calculateMath();
+        }
+
+        function renderMathGrid(container, data, type) {
+            container.innerHTML = '';
+            data.forEach((val, idx) => {
+                const cell = document.createElement('div');
+                cell.className = 'math-cell w-full h-full flex items-center justify-center text-[10px] text-slate-500 font-mono select-none border border-slate-100';
+                
+                // Visualization Tweak: Binary or Greyscale
+                if (type === 'res' && (currentOp === 'gt' || currentOp === 'lt' || currentOp === 'eq' || currentOp === 'ne')) {
+                    // Binary Result
+                    cell.style.backgroundColor = val === 255 ? 'white' : 'black';
+                    cell.style.color = val === 255 ? 'black' : 'white';
+                    cell.textContent = val === 255 ? '1' : '0';
+                } else {
+                    cell.style.backgroundColor = `rgb(${val},${val},${val})`;
+                    cell.style.color = val > 128 ? 'black' : 'white';
+                    cell.textContent = val;
+                }
+                
+                // Event Listeners for Result Grid
+                if (type === 'res') {
+                    cell.addEventListener('mouseenter', () => updateMathExplainer(idx));
+                }
+
+                container.appendChild(cell);
+            });
+        }
+
+        function setMathPreset(target, type) {
+            let newData = [];
+            // Basic Patterns
+            if (type === 'dark') newData = Array(25).fill(50);
+            else if (type === 'bright') newData = Array(25).fill(200);
+            else if (type === 'constant') newData = Array(25).fill(50);
+            else if (type === 'random') newData = Array.from({length: 25}, () => Math.floor(Math.random() * 255));
+            else if (type === 'gradient') {
+                newData = Array.from({length: 25}, (_, i) => Math.floor((i/24) * 255));
+            }
+            else if (type === 'gradient_inv') {
+                newData = Array.from({length: 25}, (_, i) => 255 - Math.floor((i/24) * 255));
+            }
+            else if (type === 'mask') {
+                newData = Array(25).fill(0);
+                // Center square mask (255 for standard masking)
+                [6,7,8, 11,12,13, 16,17,18].forEach(i => newData[i] = 255); 
+            }
+
+            if (target === 'a') { mathDataA = newData; renderMathGrid(mathGridA, mathDataA, 'a'); }
+            else { mathDataB = newData; renderMathGrid(mathGridB, mathDataB, 'b'); }
+            calculateMath();
+        }
+
+        function setMathOp(op) {
+            currentOp = op;
+            
+            document.querySelectorAll('.calc-btn').forEach(btn => btn.classList.remove('active'));
+            const btn = document.getElementById(`btn-op-${op}`);
+            if (btn) btn.classList.add('active');
+
+            if (op === 'not') {
+                bOverlay.classList.remove('hidden');
+            } else {
+                bOverlay.classList.add('hidden');
+            }
+            
+            calculateMath();
+        }
+
+        function calculateMath() {
+            let resData = [];
+            let formula = "";
+            
+            for(let i=0; i<25; i++) {
+                let val = 0;
+                let a = mathDataA[i];
+                let b = mathDataB[i];
+
+                // Arithmetic
+                if (currentOp === 'add') {
+                    val = Math.min(255, a + b); formula = "cv2.add(A, B)";
+                } else if (currentOp === 'sub') {
+                    val = Math.max(0, a - b); formula = "cv2.subtract(A, B)";
+                } else if (currentOp === 'mul') {
+                    val = Math.min(255, Math.floor((a * b) / 255)); formula = "C = (A * B) / 255 (Normalized)";
+                } else if (currentOp === 'div') {
+                     val = b === 0 ? 0 : Math.min(255, Math.floor(a / b * 10)); formula = "C = A / B";
+                } else if (currentOp === 'mod') {
+                     val = b === 0 ? 0 : a % b; formula = "C = A % B";
+                }
+                
+                // Logical
+                else if (currentOp === 'and') {
+                    val = a & b; formula = "cv2.bitwise_and(A, B)";
+                } else if (currentOp === 'or') {
+                    val = a | b; formula = "cv2.bitwise_or(A, B)";
+                } else if (currentOp === 'xor') {
+                    val = a ^ b; formula = "cv2.bitwise_xor(A, B)";
+                } else if (currentOp === 'not') {
+                    val = ~a & 0xFF; formula = "cv2.bitwise_not(A)";
+                }
+
+                // Comparison
+                else if (currentOp === 'gt') {
+                    val = a > b ? 255 : 0; formula = "C = 255 if A > B else 0";
+                } else if (currentOp === 'lt') {
+                    val = a < b ? 255 : 0; formula = "C = 255 if A < B else 0";
+                } else if (currentOp === 'eq') {
+                    val = a === b ? 255 : 0; formula = "C = 255 if A == B else 0";
+                } else if (currentOp === 'ne') {
+                    val = a !== b ? 255 : 0; formula = "C = 255 if A != B else 0";
+                }
+
+                resData.push(val);
+            }
+            renderMathGrid(mathGridRes, resData, 'res');
+            mathFormula.textContent = formula;
+        }
+
+        function updateMathExplainer(idx) {
+            const a = mathDataA[idx];
+            const b = mathDataB[idx];
+            const toBin = (n) => n.toString(2).padStart(8, '0');
+            let text = "";
+
+            if (currentOp === 'add') {
+                const raw = a + b;
+                const clipped = Math.min(255, raw);
+                text = `ADD (+): ${a} + ${b} = ${raw}\nClip Check: ${raw} > 255 ? Yes -> 255 : No -> ${clipped}`;
+            } else if (currentOp === 'sub') {
+                const raw = a - b;
+                const clipped = Math.max(0, raw);
+                text = `SUB (-): ${a} - ${b} = ${raw}\nClip Check: ${raw} < 0 ? Yes -> 0 : No -> ${clipped}`;
+            } else if (currentOp === 'mul') {
+                const raw = a * b;
+                const norm = Math.floor(raw / 255);
+                text = `MUL (*): ${a} * ${b} = ${raw}\nNormalize: ${raw} / 255 = ${norm} (Standard Image Mul)`;
+            } else if (currentOp === 'div') {
+                 if (b===0) text = `DIV (/): ${a} / 0 = Undefined -> 0`;
+                 else {
+                     const raw = (a/b).toFixed(2);
+                     const scaled = Math.min(255, Math.floor(a/b * 10));
+                     text = `DIV (/): ${a} / ${b} = ${raw}\nScale x10: ${raw} * 10 = ${scaled}`;
+                 }
+            } else if (currentOp === 'mod') {
+                 text = b===0 ? `MOD (%): ${a} % 0 = Undefined` : `MOD (%): ${a} % ${b} = ${a%b}`;
+            }
+            
+            else if (currentOp === 'and') {
+                text = `AND (&):\n  A: ${toBin(a)} (${a})\n& B: ${toBin(b)} (${b})\n-----------------\n  C: ${toBin(a&b)} (${a&b})`;
+            } else if (currentOp === 'or') {
+                text = `OR (|):\n  A: ${toBin(a)} (${a})\n| B: ${toBin(b)} (${b})\n-----------------\n  C: ${toBin(a|b)} (${a|b})`;
+            } else if (currentOp === 'xor') {
+                text = `XOR (^):\n  A: ${toBin(a)} (${a})\n^ B: ${toBin(b)} (${b})\n-----------------\n  C: ${toBin(a^b)} (${a^b})`;
+            } else if (currentOp === 'not') {
+                text = `NOT (~):\n  A: ${toBin(a)} (${a})\n~ A: ${toBin((~a) & 0xFF)} (${(~a) & 0xFF})`;
+            }
+
+            else if (currentOp === 'gt') {
+                text = `GREATER (>): ${a} > ${b} ?\nResult: ${a > b} -> ${a > b ? 255 : 0}`;
+            } else if (currentOp === 'lt') {
+                text = `LESS (<): ${a} < ${b} ?\nResult: ${a < b} -> ${a < b ? 255 : 0}`;
+            } else if (currentOp === 'eq') {
+                text = `EQUAL (==): ${a} == ${b} ?\nResult: ${a === b} -> ${a === b ? 255 : 0}`;
+            } else if (currentOp === 'ne') {
+                text = `NOT EQUAL (!=): ${a} != ${b} ?\nResult: ${a !== b} -> ${a !== b ? 255 : 0}`;
+            }
+
+            mathExplainerText.innerText = text;
+        }
+
+        // Init Math
+        initMathGrids();
+        
+        // Initial Global Run
+        updateUI();
+        initGrids();
+        setTimeout(loadDefaultImage, 200);
+
+    </script>
+</body>
+</html>
